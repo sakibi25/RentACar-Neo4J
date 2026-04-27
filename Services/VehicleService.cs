@@ -1,8 +1,4 @@
 using RentaCar.Models;
-using Microsoft.AspNetCore.Http.Extensions;
-using Microsoft.AspNetCore.Http.HttpResults;
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.OpenApi.Validations;
 using Neo4j.Driver;
 
 namespace RentaCar.Services
@@ -255,25 +251,25 @@ namespace RentaCar.Services
 
         public async Task<List<Vehicle>> GetAvailableVehicles()
         {
-            var session = _driver.AsyncSession();
+            var vehicles = await AllVehicles();
+            var today = DateTime.Today;
+            var availableVehicles = new List<Vehicle>();
 
-            var query = "MATCH (n:Vehicle) WHERE n.availability = true RETURN n.Id as vehicleId, n";
-            var result = await session.ReadTransactionAsync(async tx =>
+            foreach (var vehicle in vehicles)
             {
-                var cursor = await tx.RunAsync(query);
-                var vehicles = new List<Vehicle>();
+                var reservations = await FilterReservations(vehicle.Id);
+                var isReservedToday = reservations.Any(r =>
+                    today >= r.PickupDate.Date && today < r.ReturnDate.Date);
 
-                await cursor.ForEachAsync(record =>
+                vehicle.Availability = !isReservedToday;
+
+                if (!isReservedToday)
                 {
-                    var node = record["n"].As<INode>();
-                    var vehicle = MapNodeToVehicle(node);
-                    vehicles.Add(vehicle);
-                });
+                    availableVehicles.Add(vehicle);
+                }
+            }
 
-                return vehicles;
-            });
-
-            return result;
+            return availableVehicles;
         }
 
         public async Task<Vehicle> GetVehicleByReservationId(string reservationId)
@@ -300,39 +296,36 @@ namespace RentaCar.Services
         
         public async Task<string> VehicleReservations(string userId, string vehicleId, DateTime pickupDate, DateTime returnDate)
         {
-            var session = _driver.AsyncSession();     
-                    
+            var session = _driver.AsyncSession();
             string reservationId = Guid.NewGuid().ToString();
 
-            var createReservationQuery = @"CREATE (r:Reservation {Id: $rId, pickupDate: $pickupDate, returnDate: $returnDate})";
-            var createRelationQuery = @"MATCH (u:Vehicle {Id: $uId}), (r:Reservation {Id: $rId})
-                                        CREATE (u)-[:RESERVED]->(r)";
-            var updateAvailabilityQuery = @"MATCH (u:Vehicle {Id: $uId})
-                                    SET u.availability = false";
-
-
-            var createParameters = new
+            var parameters = new
             {
                 rId = reservationId,
-                pickupDate = pickupDate.ToString("yyyy-MM-ddTHH:mm:ss"), 
-                returnDate = returnDate.ToString("yyyy-MM-ddTHH:mm:ss"), 
+                uId = vehicleId,
+                userId = userId,
+                pickupDate = pickupDate.ToString("yyyy-MM-ddTHH:mm:ss"),
+                returnDate = returnDate.ToString("yyyy-MM-ddTHH:mm:ss")
             };
 
-            var relationParameters = new
+            await session.WriteTransactionAsync(async tx =>
             {
-                rId = reservationId,
-                uId = vehicleId
-            };
- 
-            await session.RunAsync(createReservationQuery, createParameters);
+                var query = @"
+                    MATCH (vehicle:Vehicle {Id: $uId})
+                    MATCH (user:User {Id: $userId})
+                    CREATE (reservation:Reservation {
+                        Id: $rId,
+                        pickupDate: $pickupDate,
+                        returnDate: $returnDate
+                    })
+                    CREATE (vehicle)-[:RESERVED]->(reservation)
+                    CREATE (user)-[:MAKES]->(reservation)
+                    SET vehicle.availability = false";
 
-            await session.RunAsync(createRelationQuery, relationParameters);
-
-            await session.RunAsync(updateAvailabilityQuery, new { uId = vehicleId });
-            await MakeReservation(userId, reservationId);
+                await tx.RunAsync(query, parameters);
+            });
 
             return reservationId;
-                
         }
 
         public async Task<List<Reservation>> FilterReservations(string vehicleId)
@@ -370,34 +363,21 @@ namespace RentaCar.Services
             {
                 return false;
             }
-        
+
+            var requestedPickup = pickupDate.Date;
+            var requestedReturn = returnDate.Date;
+
             bool overlapExists = reservations.Any(r =>
-                (pickupDate >= r.PickupDate && pickupDate <= r.ReturnDate) ||
-                (returnDate >= r.PickupDate && returnDate <= r.ReturnDate) ||
-                (pickupDate <= r.PickupDate && returnDate >= r.ReturnDate));
+            {
+                var existingPickup = r.PickupDate.Date;
+                var existingReturn = r.ReturnDate.Date;
+
+                return requestedPickup < existingReturn && requestedReturn > existingPickup;
+            });
 
             return overlapExists;
 
         }
-
-        public async Task<string> MakeReservation(string userId, string reservationId)
-        {
-            var session = _driver.AsyncSession();
-            var parameters = new
-                {
-                    uId = userId,
-                    rId=reservationId
-                };   
-                    
-            var query = @"MATCH (u:User) WHERE u.Id = $uId
-                        MATCH (r:Reservation) WHERE r.Id = $rId
-                        CREATE (u)-[:MAKES]->(r)";
-                    
-            var result=await session.RunAsync(query, parameters);
-            return parameters.uId;        
-        }
-
-
         private Vehicle MapNodeToVehicle(INode node)
         {
             var vehicle = new Vehicle

@@ -213,12 +213,16 @@ namespace RentaCar.Controllers
         {
             try
             {
+                if (returnDate.Date <= pickupDate.Date)
+                {
+                    return BadRequest("Datum vracanja mora biti posle datuma preuzimanja.");
+                }
                 
                 var overlapExists = await _vehicleservice.CheckOverlappingReservations(vehicleId, pickupDate, returnDate);
 
                 if (overlapExists)
                 {
-                    return BadRequest("Overlapping reservation exists for the specified date range.");
+                    return BadRequest("Zauzeto u tom periodu.");
                 }
 
                 var result = await _vehicleservice.VehicleReservations(userId,vehicleId, pickupDate, returnDate);

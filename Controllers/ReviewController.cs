@@ -25,7 +25,7 @@ namespace RentaCar.Controllers
             try
             {
                 var result = await _reviewservice.AddReview(review);
-                return Ok(result);
+                return Ok(new { reviewId = result });
                 
             }
             catch (Exception ex)
@@ -35,12 +35,30 @@ namespace RentaCar.Controllers
         
         }
 
+[HttpGet("GetReviewsForVehicle")]
+public async Task<IActionResult> GetReviewsForVehicle(string vehicleId)
+{
+    try
+    {
+        var reviews = await _reviewservice.GetReviewsForVehicle(vehicleId);
+        return Ok(reviews);
+    }
+    catch (Exception ex)
+    {
+        return BadRequest(ex.Message);
+    }
+}
         [HttpPost("GiveReview")]
         public async Task<IActionResult> GiveReview(string userId, string reviewId, string vehicleId)
         {
             try
             {
                 var result = await _reviewservice.GiveReview(userId, reviewId, vehicleId);
+                if (!result)
+                {
+                    return NotFound("User, review, or vehicle was not found.");
+                }
+
                 return Ok("Review successfully added");
                 
             }
@@ -66,7 +84,19 @@ namespace RentaCar.Controllers
                 return BadRequest(ex.Message);
             }
         }
-
+[HttpGet("AllReviewsWithVehicle")]
+public async Task<IActionResult> AllReviewsWithVehicle()
+{
+    try
+    {
+        var reviews = await _reviewservice.AllReviewsWithVehicle();
+        return Ok(reviews);
+    }
+    catch (Exception ex)
+    {
+        return BadRequest(ex.Message);
+    }
+}
 
         [HttpDelete("RemoveReview")]
         public async Task<IActionResult> RemoveReview(string reviewId)
@@ -134,5 +164,4 @@ namespace RentaCar.Controllers
     }
 
 }
-
 

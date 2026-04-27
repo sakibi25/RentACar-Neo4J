@@ -20,37 +20,6 @@ namespace RentaCar.Controllers
             _reservationservice=reservationservice;
         }
 
-        // [HttpPost("AddReservation")]
-        // public async Task<IActionResult> AddReservation(Reservation reservation)
-        // {
-        //     try
-        //     {
-        //         var result = await _reservationservice.AddReservation(reservation);
-        //         return Ok("Reservation added successfully.");
-        //     }
-        //     catch (Exception ex)
-        //     {
-        //         return BadRequest(ex.Message);
-        //     }
-        
-        // }
-
-        // [HttpPost("MakeReservation")]
-        // public async Task<IActionResult> MakeReservation(string userId, string reservationId)
-        // {
-        //     try
-        //     {
-        //         var result = await _reservationservice.MakeReservation(userId,reservationId);
-        //         return Ok();
-        //     }
-        //     catch (Exception ex)
-        //     {
-        //         return BadRequest(ex.Message);
-        //     }
-        
-        // }
-
-
         [HttpGet("AllReservations")]
         public async Task<IActionResult> AllReservations()
         {
@@ -129,5 +98,4 @@ namespace RentaCar.Controllers
 
 
 }
-
 

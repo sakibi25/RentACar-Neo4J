@@ -1,0 +1,1566 @@
+<!DOCTYPE html>
+<html lang="sr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RentaCar — Iznajmite vozilo</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0f14;
+    --surface: #161920;
+    --card: #1e2229;
+    --border: #2a2f3a;
+    --accent: #e8b84b;
+    --accent2: #f0d080;
+    --text: #e8eaf0;
+    --muted: #7a8090;
+    --danger: #e05252;
+    --success: #52c97a;
+    --radius: 14px;
+    --transition: 0.2s ease;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    font-size: 15px;
+    line-height: 1.6;
+  }
+
+  /* HEADER */
+  header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 32px;
+    height: 64px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .logo {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 22px;
+    color: var(--accent);
+    letter-spacing: -0.5px;
+  }
+  .logo span { color: var(--text); }
+
+  #user-info {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 14px;
+    color: var(--muted);
+  }
+  #user-info strong { color: var(--text); }
+  #btn-account,
+  #btn-logout {
+    background: none;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    padding: 6px 14px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 13px;
+    transition: var(--transition);
+  }
+  #btn-account:hover,
+  #btn-logout:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* LAYOUT */
+  .app { display: flex; min-height: calc(100vh - 64px); }
+
+  /* SIDEBAR */
+  nav {
+    width: 220px;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    padding: 24px 0;
+    flex-shrink: 0;
+  }
+
+  nav .section-label {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--muted);
+    padding: 0 20px 8px;
+    margin-top: 16px;
+  }
+  nav .section-label:first-child { margin-top: 0; }
+
+  nav a {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 20px;
+    color: var(--muted);
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 500;
+    transition: var(--transition);
+    cursor: pointer;
+    border-left: 3px solid transparent;
+  }
+  nav a:hover { color: var(--text); background: rgba(255,255,255,0.04); }
+  nav a.active { color: var(--accent); background: rgba(232,184,75,0.07); border-left-color: var(--accent); }
+  nav a .icon { font-size: 18px; }
+
+  /* MAIN */
+  main {
+    flex: 1;
+    padding: 32px;
+    overflow-y: auto;
+  }
+
+  .page { display: none; animation: fadeIn 0.25s ease; }
+  .page.active { display: block; }
+
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+  /* PAGE HEADER */
+  .page-header {
+    margin-bottom: 28px;
+  }
+  .page-header h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: 28px;
+    font-weight: 800;
+    color: var(--text);
+    margin-bottom: 4px;
+  }
+  .page-header p { color: var(--muted); font-size: 14px; }
+
+  /* CARDS GRID */
+  .cards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 16px;
+    margin-top: 20px;
+  }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    transition: var(--transition);
+    display: flex;
+    flex-direction: column;
+  }
+  .card:hover { border-color: #3a4050; }
+
+  .card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 12px;
+  }
+  .card-title {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 17px;
+    color: var(--text);
+  }
+  .badge {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 3px 10px;
+    border-radius: 20px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .badge-available { background: rgba(82,201,122,0.15); color: var(--success); }
+  .badge-unavailable { background: rgba(224,82,82,0.15); color: var(--danger); }
+  .badge-admin { background: rgba(232,184,75,0.15); color: var(--accent); }
+  .badge-user { background: rgba(122,128,144,0.15); color: var(--muted); }
+
+  .card-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 14px;
+    order: 3;
+  }
+  .meta-item {
+    font-size: 13px;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .meta-item.clickable {
+    cursor: pointer;
+  }
+  .meta-item.clickable:hover {
+    color: var(--accent);
+  }
+  .meta-item strong { color: var(--text); }
+
+  .card-price {
+    font-family: 'Syne', sans-serif;
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--accent);
+    margin-bottom: 16px;
+    order: 2;
+  }
+  .card-price span { font-size: 13px; color: var(--muted); font-family: 'DM Sans', sans-serif; font-weight: 400; }
+
+  .card-actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  /* BUTTONS */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 9px 16px;
+    border-radius: 9px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    border: none;
+    transition: var(--transition);
+    text-decoration: none;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .btn-primary { background: var(--accent); color: #0d0f14; font-weight: 600; }
+  .btn-primary:hover:not(:disabled) { background: var(--accent2); }
+  .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text); }
+  .btn-outline:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+  .btn-danger { background: rgba(224,82,82,0.12); color: var(--danger); border: 1px solid rgba(224,82,82,0.2); }
+  .btn-danger:hover:not(:disabled) { background: rgba(224,82,82,0.22); }
+  .btn-sm { padding: 6px 12px; font-size: 12px; }
+  .btn-full { width: 100%; justify-content: center; }
+
+  /* FILTERS BAR */
+  .filters {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px 20px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: flex-end;
+    margin-bottom: 20px;
+  }
+  .filter-group { display: flex; flex-direction: column; gap: 5px; min-width: 140px; }
+  .filter-group label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); }
+
+  /* INPUTS */
+  input, select, textarea {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 9px;
+    padding: 9px 13px;
+    font-size: 14px;
+    font-family: 'DM Sans', sans-serif;
+    width: 100%;
+    transition: var(--transition);
+    outline: none;
+  }
+  input:focus, select:focus, textarea:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(232,184,75,0.1);
+  }
+  select { cursor: pointer; }
+  textarea { resize: vertical; min-height: 80px; }
+
+  /* MODAL */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.7);
+    backdrop-filter: blur(4px);
+    z-index: 200;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease;
+  }
+  .modal-overlay.open { opacity: 1; pointer-events: all; }
+
+  .modal {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 32px;
+    width: 100%;
+    max-width: 480px;
+    transform: translateY(12px);
+    transition: transform 0.2s ease;
+  }
+  .modal-overlay.open .modal { transform: none; }
+
+  .modal h2 {
+    font-family: 'Syne', sans-serif;
+    font-size: 22px;
+    font-weight: 800;
+    margin-bottom: 6px;
+  }
+  .modal p.subtitle { color: var(--muted); font-size: 14px; margin-bottom: 24px; }
+
+  .form-group { margin-bottom: 16px; }
+  .form-group label {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+  .modal-actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 24px;
+  }
+
+  /* TOAST */
+  #toast {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 20px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 14px;
+    font-weight: 500;
+    z-index: 1000;
+    transform: translateY(80px);
+    opacity: 0;
+    transition: all 0.3s ease;
+    max-width: 360px;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+  }
+  #toast.show { transform: none; opacity: 1; }
+  #toast.success { border-color: var(--success); }
+  #toast.error { border-color: var(--danger); }
+  #toast .toast-icon { font-size: 18px; }
+
+  /* LOGIN PAGE */
+  #page-login {
+    display: flex;
+    min-height: 100vh;
+    align-items: center;
+    justify-content: center;
+    background: var(--bg);
+    padding: 20px;
+  }
+
+  .login-box {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 48px 40px;
+    width: 100%;
+    max-width: 400px;
+  }
+  .login-box .logo { display: block; font-size: 28px; margin-bottom: 8px; }
+  .login-box .tagline { color: var(--muted); font-size: 14px; margin-bottom: 36px; }
+  .login-tabs { display: flex; gap: 0; background: var(--bg); border-radius: 10px; padding: 4px; margin-bottom: 28px; }
+  .login-tab {
+    flex: 1; text-align: center; padding: 8px;
+    border-radius: 7px; cursor: pointer; font-size: 14px; font-weight: 500;
+    color: var(--muted); transition: var(--transition);
+  }
+  .login-tab.active { background: var(--card); color: var(--text); }
+
+  /* EMPTY STATE */
+  .empty-state {
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--muted);
+  }
+  .empty-state .icon { font-size: 48px; margin-bottom: 12px; }
+  .empty-state p { font-size: 15px; }
+
+  /* STATS ROW */
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 16px;
+    margin-bottom: 28px;
+  }
+  .stat-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+  }
+  .stat-card .stat-label { font-size: 12px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; }
+  .stat-card .stat-value { font-family: 'Syne', sans-serif; font-size: 32px; font-weight: 800; color: var(--accent); }
+
+  /* TABLE */
+  .table-wrap { overflow-x: auto; border-radius: var(--radius); border: 1px solid var(--border); }
+  table { width: 100%; border-collapse: collapse; }
+  th {
+    background: var(--surface);
+    text-align: left;
+    padding: 12px 16px;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--muted);
+  }
+  td {
+    padding: 13px 16px;
+    font-size: 14px;
+    border-top: 1px solid var(--border);
+    color: var(--text);
+  }
+  tr:hover td { background: rgba(255,255,255,0.02); }
+
+  /* STARS */
+  .stars { color: var(--accent); font-size: 15px; letter-spacing: 1px; }
+
+  /* LOADING */
+  .loading {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 40px;
+    color: var(--muted);
+    gap: 10px;
+  }
+  .spinner {
+    width: 20px; height: 20px;
+    border: 2px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .section-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 16px;
+    font-weight: 700;
+    margin-bottom: 16px;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .divider { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
+
+  /* ADMIN ONLY */
+  .admin-only { display: none; }
+  body.is-admin .admin-only { display: flex; }
+  body.is-admin nav .admin-only { display: block; }
+  body.is-admin .user-only { display: none !important; }
+</style>
+</head>
+<body>
+
+<!-- LOGIN PAGE -->
+<div id="page-login">
+  <div class="login-box">
+    <span class="logo">Renta<span>Car</span> 🚗</span>
+    <p class="tagline">Iznajmite vozilo brzo i jednostavno</p>
+
+    <div class="login-tabs">
+      <div class="login-tab active" onclick="switchLoginTab('login')">Prijava</div>
+      <div class="login-tab" onclick="switchLoginTab('register')">Registracija</div>
+    </div>
+
+    <!-- Login form -->
+    <div id="form-login">
+      <div class="form-group">
+        <label>Korisničko ime</label>
+        <input type="text" id="login-username" placeholder="Unesite korisničko ime">
+      </div>
+      <div class="form-group">
+        <label>Lozinka</label>
+        <input type="password" id="login-password" placeholder="Unesite lozinku">
+      </div>
+      <button class="btn btn-primary btn-full" style="margin-top:8px" onclick="login()">Prijavi se</button>
+    </div>
+
+    <!-- Register form -->
+    <div id="form-register" style="display:none">
+      <div class="form-group">
+        <label>Korisničko ime</label>
+        <input type="text" id="reg-username" placeholder="Izaberite korisničko ime">
+      </div>
+      <div class="form-group">
+        <label>Email</label>
+        <input type="email" id="reg-email" placeholder="vas@email.com">
+      </div>
+      <div class="form-group">
+        <label>Lozinka</label>
+        <input type="password" id="reg-password" placeholder="Minimalno 6 karaktera">
+      </div>
+      <button class="btn btn-primary btn-full" style="margin-top:8px" onclick="register()">Napravi nalog</button>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div id="app" style="display:none">
+  <header>
+    <div class="logo">Renta<span>Car</span></div>
+    <div id="user-info">
+      <span>Dobrodošli, <strong id="header-username"></strong></span>
+      <button id="btn-account" onclick="openAccountModal()">Nalog</button>
+      <button id="btn-logout" onclick="logout()">Odjavi se</button>
+    </div>
+  </header>
+
+  <div class="app">
+    <nav>
+      <div class="section-label">Meni</div>
+      <a onclick="showPage('home')" class="active" data-page="home"><span class="icon">🏠</span> Početna</a>
+      <a onclick="showPage('vehicles')" data-page="vehicles"><span class="icon">🚗</span> Vozila</a>
+      <a onclick="showPage('my-reservations')" data-page="my-reservations" class="user-only"><span class="icon">📅</span> Moje rezervacije</a>
+      <a onclick="showPage('reviews')" data-page="reviews"><span class="icon">⭐</span> Recenzije</a>
+
+      <div class="section-label admin-only">Admin panel</div>
+      <a onclick="showPage('admin-users')" data-page="admin-users" class="admin-only"><span class="icon">👥</span> Korisnici</a>
+      <a onclick="showPage('admin-reservations')" data-page="admin-reservations" class="admin-only"><span class="icon">📋</span> Sve rezervacije</a>
+      <a onclick="showPage('admin-vehicles')" data-page="admin-vehicles" class="admin-only"><span class="icon">🔧</span> Upravljanje vozilima</a>
+    </nav>
+
+    <main>
+      <!-- HOME PAGE -->
+      <div class="page active" id="page-home">
+        <div class="page-header">
+          <h1>Dobrodošli! 👋</h1>
+          <p>Ovde možete pregledati dostupna vozila i napraviti rezervaciju.</p>
+        </div>
+        <div class="stats-row" id="home-stats">
+          <div class="stat-card"><div class="stat-label">Ukupno vozila</div><div class="stat-value" id="stat-total">—</div></div>
+          <div class="stat-card"><div class="stat-label">Dostupna vozila</div><div class="stat-value" id="stat-avail">—</div></div>
+          <div class="stat-card"><div class="stat-label">Vaše rezervacije</div><div class="stat-value" id="stat-res">—</div></div>
+        </div>
+        <div class="section-title">🌟 Dostupna vozila</div>
+        <div class="cards-grid" id="home-vehicles-list"><div class="loading"><div class="spinner"></div> Učitavanje...</div></div>
+      </div>
+
+      <!-- VEHICLES PAGE -->
+      <div class="page" id="page-vehicles">
+        <div class="page-header">
+          <h1>Sva vozila</h1>
+          <p>Pronađite vozilo koje vam odgovara uz pomoć filtera ispod.</p>
+        </div>
+        <div class="filters">
+          <div class="filter-group">
+            <label>Tip vozila</label>
+            <select id="filter-type" onchange="filterVehicles()">
+              <option value="">Svi tipovi</option>
+            </select>
+          </div>
+          <div class="filter-group">
+            <label>Marka</label>
+            <select id="filter-brand" onchange="filterVehicles()">
+              <option value="">Sve marke</option>
+            </select>
+          </div>
+          <div class="filter-group">
+            <label>Min. cena (€/dan)</label>
+            <input type="number" id="filter-min" placeholder="0" min="0">
+          </div>
+          <div class="filter-group">
+            <label>Max. cena (€/dan)</label>
+            <input type="number" id="filter-max" placeholder="500" min="0">
+          </div>
+          <div class="filter-group" style="justify-content: flex-end;">
+            <label>&nbsp;</label>
+            <div style="display:flex;gap:8px">
+              <button class="btn btn-primary" onclick="filterVehicles()">Filtriraj</button>
+              <button class="btn btn-outline" onclick="resetFilters()">Resetuj</button>
+            </div>
+          </div>
+          <div class="filter-group" style="justify-content: flex-end; margin-left: auto;">
+            <label>&nbsp;</label>
+            <label style="display:flex;align-items:center;gap:8px;cursor:pointer;text-transform:none;letter-spacing:0;font-size:14px;color:var(--text)">
+              <input type="checkbox" id="filter-available" onchange="filterVehicles()" style="width:auto"> Samo dostupna
+            </label>
+          </div>
+        </div>
+        <div class="cards-grid" id="vehicles-list"><div class="loading"><div class="spinner"></div> Učitavanje...</div></div>
+      </div>
+
+      <!-- MY RESERVATIONS PAGE -->
+      <div class="page user-only" id="page-my-reservations">
+        <div class="page-header">
+          <h1>Moje rezervacije</h1>
+          <p>Pregled svih vaših aktivnih i prošlih rezervacija.</p>
+        </div>
+        <div id="my-reservations-content"><div class="loading"><div class="spinner"></div> Učitavanje...</div></div>
+      </div>
+
+      <!-- REVIEWS PAGE -->
+      <div class="page" id="page-reviews">
+        <div class="page-header">
+          <h1>Recenzije</h1>
+          <p>Sve recenzije korisnika za vozila.</p>
+        </div>
+        <div id="reviews-content"><div class="loading"><div class="spinner"></div> Učitavanje...</div></div>
+      </div>
+
+      <!-- ADMIN USERS -->
+      <div class="page" id="page-admin-users">
+        <div class="page-header">
+          <h1>Upravljanje korisnicima</h1>
+          <p>Pregled i upravljanje svim korisnicima sistema.</p>
+        </div>
+        <div id="admin-users-content"><div class="loading"><div class="spinner"></div> Učitavanje...</div></div>
+      </div>
+
+      <!-- ADMIN RESERVATIONS -->
+      <div class="page" id="page-admin-reservations">
+        <div class="page-header">
+          <h1>Sve rezervacije</h1>
+          <p>Pregled i upravljanje svim rezervacijama u sistemu.</p>
+        </div>
+        <div id="admin-reservations-content"><div class="loading"><div class="spinner"></div> Učitavanje...</div></div>
+      </div>
+
+      <!-- ADMIN VEHICLES -->
+      <div class="page" id="page-admin-vehicles">
+        <div class="page-header" style="display:flex;justify-content:space-between;align-items:flex-start">
+          <div>
+            <h1>Upravljanje vozilima</h1>
+            <p>Dodajte, izmenite ili uklonite vozila iz sistema.</p>
+          </div>
+          <button class="btn btn-primary" onclick="openAddVehicleModal()">+ Dodaj vozilo</button>
+        </div>
+        <div id="admin-vehicles-content"><div class="loading"><div class="spinner"></div> Učitavanje...</div></div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- MODALS -->
+
+<!-- Reservation modal -->
+<div class="modal-overlay" id="modal-reserve">
+  <div class="modal">
+    <h2>📅 Napravite rezervaciju</h2>
+    <p class="subtitle" id="modal-reserve-vehicle-name">Izabrano vozilo</p>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Datum preuzimanja</label>
+        <input type="date" id="res-pickup">
+      </div>
+      <div class="form-group">
+        <label>Datum vraćanja</label>
+        <input type="date" id="res-return">
+      </div>
+    </div>
+    <div id="res-price-preview" style="background:var(--bg);border-radius:10px;padding:14px;margin-top:4px;display:none">
+      <div style="color:var(--muted);font-size:13px;margin-bottom:4px">Ukupna cena</div>
+      <div class="card-price" id="res-total-price" style="margin:0"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-primary" onclick="makeReservation()" style="flex:1">Potvrdi rezervaciju</button>
+      <button class="btn btn-outline" onclick="closeModal('modal-reserve')">Otkaži</button>
+    </div>
+  </div>
+</div>
+
+<!-- Review modal -->
+<div class="modal-overlay" id="modal-review">
+  <div class="modal">
+    <h2>⭐ Napišite recenziju</h2>
+    <p class="subtitle" id="modal-review-vehicle-name">Za vozilo</p>
+    <div class="form-group">
+      <label>Ocena (1–5)</label>
+      <div id="star-picker" style="display:flex;gap:8px;font-size:28px;cursor:pointer;margin-top:4px">
+        <span onclick="setRating(1)">☆</span>
+        <span onclick="setRating(2)">☆</span>
+        <span onclick="setRating(3)">☆</span>
+        <span onclick="setRating(4)">☆</span>
+        <span onclick="setRating(5)">☆</span>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Komentar</label>
+      <textarea id="review-comment" placeholder="Opišite vaše iskustvo..."></textarea>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-primary" onclick="submitReview()" style="flex:1">Pošalji recenziju</button>
+      <button class="btn btn-outline" onclick="closeModal('modal-review')">Otkaži</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add/Edit Vehicle modal -->
+<div class="modal-overlay" id="modal-vehicle">
+  <div class="modal">
+    <h2 id="modal-vehicle-title">Dodaj vozilo</h2>
+    <p class="subtitle" id="modal-vehicle-subtitle">Unesite podatke o novom vozilu</p>
+    <input type="hidden" id="edit-vehicle-id">
+    <div class="form-row">
+      <div class="form-group">
+        <label>Tip vozila</label>
+        <input type="text" id="v-type" placeholder="npr. SUV, Sedan...">
+      </div>
+      <div class="form-group">
+        <label>Marka</label>
+        <input type="text" id="v-brand" placeholder="npr. Toyota">
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Cena po danu (€)</label>
+        <input type="number" id="v-price" placeholder="50">
+      </div>
+      <div class="form-group">
+        <label>Dostupnost</label>
+        <select id="v-availability">
+          <option value="true">Dostupno</option>
+          <option value="false">Nije dostupno</option>
+        </select>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-primary" id="modal-vehicle-btn" onclick="saveVehicle()" style="flex:1">Dodaj vozilo</button>
+      <button class="btn btn-outline" onclick="closeModal('modal-vehicle')">Otkaži</button>
+    </div>
+  </div>
+</div>
+
+<!-- Edit Reservation modal -->
+<div class="modal-overlay" id="modal-edit-res">
+  <div class="modal">
+    <h2>✏️ Izmeni rezervaciju</h2>
+    <p class="subtitle">Promenite datume rezervacije</p>
+    <input type="hidden" id="edit-res-id">
+    <div class="form-row">
+      <div class="form-group">
+        <label>Novi datum preuzimanja</label>
+        <input type="date" id="edit-res-pickup">
+      </div>
+      <div class="form-group">
+        <label>Novi datum vraćanja</label>
+        <input type="date" id="edit-res-return">
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-primary" onclick="updateReservation()" style="flex:1">Sačuvaj izmene</button>
+      <button class="btn btn-outline" onclick="closeModal('modal-edit-res')">Otkaži</button>
+    </div>
+  </div>
+</div>
+
+<!-- Account modal -->
+<div class="modal-overlay" id="modal-account">
+  <div class="modal">
+    <h2>Uredi nalog</h2>
+    <p class="subtitle">Izmenite podatke ili deaktivirajte nalog</p>
+    <div class="form-group">
+      <label>Korisnicko ime</label>
+      <input type="text" id="account-username" placeholder="Korisnicko ime">
+    </div>
+    <div class="form-group">
+      <label>Email</label>
+      <input type="email" id="account-email" placeholder="Email">
+    </div>
+    <div class="form-group">
+      <label>Nova lozinka</label>
+      <input type="password" id="account-password" placeholder="Ostavite prazno da ostane ista">
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-primary" onclick="updateAccount()" style="flex:1">Sacuvaj izmene</button>
+      <button class="btn btn-danger" onclick="deactivateAccount()">Deaktiviraj</button>
+      <button class="btn btn-outline" onclick="closeModal('modal-account')">Otkazi</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div id="toast">
+  <span class="toast-icon">✓</span>
+  <span id="toast-msg">Poruka</span>
+</div>
+
+<script>
+const API = 'http://localhost:5290/api';
+let currentUser = null;
+let allVehicles = [];
+let selectedVehicleForReservation = null;
+let selectedVehicleForReview = null;
+let selectedRating = 0;
+let editingVehicle = false;
+let currentVehicleAvailability = true;
+
+// ===================== AUTH =====================
+
+function switchLoginTab(tab) {
+  document.querySelectorAll('.login-tab').forEach((t, i) => {
+    t.classList.toggle('active', (i === 0 && tab === 'login') || (i === 1 && tab === 'register'));
+  });
+  document.getElementById('form-login').style.display = tab === 'login' ? 'block' : 'none';
+  document.getElementById('form-register').style.display = tab === 'register' ? 'block' : 'none';
+}
+
+async function login() {
+  const username = document.getElementById('login-username').value.trim();
+  const password = document.getElementById('login-password').value.trim();
+  if (!username || !password) { showToast('Unesite korisničko ime i lozinku', 'error'); return; }
+  try {
+    const r = await fetch(`${API}/User/LoginUser?username=${encodeURIComponent(username)}&password=${encodeURIComponent(password)}`, { method: 'POST' });
+    if (!r.ok) { showToast('Pogrešno korisničko ime ili lozinka', 'error'); return; }
+    const data = await r.json();
+    currentUser = { id: data.userId, username: data.username || username, token: data.token, role: 'User' };
+    // Try to get full user info
+    try {
+      const ur = await fetch(`${API}/User/GetUserById?userId=${currentUser.id}`);
+      if (ur.ok) {
+        const ud = await ur.json();
+        currentUser.username = ud.username || currentUser.username;
+        currentUser.email = ud.email || '';
+        currentUser.password = ud.password || '';
+        currentUser.role = ud.role || 'User';
+      }
+    } catch(e) {}
+    enterApp();
+  } catch(e) { showToast('Greška pri povezivanju sa serverom', 'error'); }
+}
+
+async function register() {
+  const username = document.getElementById('reg-username').value.trim();
+  const email = document.getElementById('reg-email').value.trim();
+  const password = document.getElementById('reg-password').value.trim();
+  if (!username || !email || !password) { showToast('Popunite sva polja', 'error'); return; }
+  try {
+    const r = await fetch(`${API}/User/RegisterUser`, {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ id: crypto.randomUUID(), username, email, password, role: 'User' })
+    });
+    const msg = await r.text();
+    if (!r.ok) { showToast(msg || 'Registracija nije uspela', 'error'); return; }
+    showToast('Nalog je kreiran! Prijavite se.', 'success');
+    switchLoginTab('login');
+    document.getElementById('login-username').value = username;
+  } catch(e) { showToast('Greška pri povezivanju sa serverom', 'error'); }
+}
+
+function enterApp() {
+  document.getElementById('page-login').style.display = 'none';
+  document.getElementById('app').style.display = 'block';
+  document.getElementById('header-username').textContent = currentUser.username;
+  if (currentUser.role?.toLowerCase() === 'admin') document.body.classList.add('is-admin');
+  loadHome();
+  loadVehicles();
+}
+
+function logout() {
+  currentUser = null;
+  allVehicles = [];
+  document.body.classList.remove('is-admin');
+  document.getElementById('app').style.display = 'none';
+  document.getElementById('page-login').style.display = 'flex';
+}
+
+function openAccountModal() {
+  if (!currentUser?.id) return;
+  document.getElementById('account-username').value = currentUser.username || '';
+  document.getElementById('account-email').value = currentUser.email || '';
+  document.getElementById('account-password').value = '';
+  openModal('modal-account');
+}
+
+async function updateAccount() {
+  if (!currentUser?.id) return;
+
+  const username = document.getElementById('account-username').value.trim();
+  const email = document.getElementById('account-email').value.trim();
+  const password = document.getElementById('account-password').value.trim();
+
+  if (!username || !email) {
+    showToast('Popunite korisnicko ime i email', 'error');
+    return;
+  }
+
+  const newPassword = password || currentUser.password || '';
+  const role = currentUser.role || 'User';
+
+  try {
+    const url = `${API}/User/UpdateUser?userId=${currentUser.id}&newUsername=${encodeURIComponent(username)}&newEmail=${encodeURIComponent(email)}&newPassword=${encodeURIComponent(newPassword)}&newRole=${encodeURIComponent(role)}`;
+    const r = await fetch(url, { method: 'PUT' });
+    const msg = await r.text();
+    if (!r.ok) { showToast(msg || 'Izmena naloga nije uspela', 'error'); return; }
+
+    currentUser.username = username;
+    currentUser.email = email;
+    currentUser.password = newPassword;
+    document.getElementById('header-username').textContent = currentUser.username;
+    closeModal('modal-account');
+    showToast('Podaci naloga su azurirani', 'success');
+  } catch (e) {
+    showToast('Greska pri izmeni naloga', 'error');
+  }
+}
+
+async function deactivateAccount() {
+  if (!currentUser?.id) return;
+  if (!confirm('Da li ste sigurni da zelite da deaktivirate nalog?')) return;
+
+  try {
+    const r = await fetch(`${API}/User/RemoveUser?userId=${currentUser.id}`, { method: 'DELETE' });
+    const msg = await r.text();
+    if (!r.ok) { showToast(msg || 'Deaktivacija naloga nije uspela', 'error'); return; }
+
+    closeModal('modal-account');
+    showToast('Nalog je deaktiviran', 'success');
+    logout();
+  } catch (e) {
+    showToast('Greska pri deaktivaciji naloga', 'error');
+  }
+}
+
+// ===================== NAVIGATION =====================
+
+function showPage(page) {
+  if (currentUser?.role?.toLowerCase() === 'admin' && page === 'my-reservations') {
+    page = 'home';
+  }
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById(`page-${page}`).classList.add('active');
+  document.querySelectorAll('nav a').forEach(a => a.classList.toggle('active', a.dataset.page === page));
+  if (page === 'home') loadHome();
+  if (page === 'vehicles') loadVehicles();
+  if (page === 'my-reservations') loadMyReservations();
+  if (page === 'reviews') loadAllReviews();
+  if (page === 'admin-users') loadAdminUsers();
+  if (page === 'admin-reservations') loadAdminReservations();
+  if (page === 'admin-vehicles') loadAdminVehicles();
+}
+
+// ===================== HOME =====================
+
+async function loadHome() {
+  try {
+    const [allR, availR, resR] = await Promise.all([
+      fetch(`${API}/Vehicle/AllVehicles`),
+      fetch(`${API}/Vehicle/AvailableVehicles`),
+      fetch(`${API}/Reservation/GetReservationsForUser?userId=${currentUser.id}`)
+    ]);
+    const all = allR.ok ? await allR.json() : [];
+    const avail = availR.ok ? await availR.json() : [];
+    const res = resR.ok ? await resR.json() : [];
+    document.getElementById('stat-total').textContent = all.length;
+    document.getElementById('stat-avail').textContent = avail.length;
+    document.getElementById('stat-res').textContent = res.length;
+    renderVehicleCards(avail.slice(0, 6), 'home-vehicles-list', true);
+  } catch(e) {
+    document.getElementById('home-vehicles-list').innerHTML = '<div class="empty-state"><div class="icon">⚠️</div><p>Nije moguće učitati vozila. Proverite da li server radi.</p></div>';
+  }
+}
+
+async function loadHome() {
+  try {
+    const [allR, availR, resR] = await Promise.all([
+      fetch(`${API}/Vehicle/AllVehicles`),
+      fetch(`${API}/Vehicle/AvailableVehicles`),
+      fetch(`${API}/Reservation/GetReservationsForUser?userId=${currentUser.id}`)
+    ]);
+    const all = allR.ok ? await allR.json() : [];
+    const avail = availR.ok ? await availR.json() : [];
+    const availableIds = new Set(avail.map(v => v.id));
+    const homeVehicles = all.map(v => ({ ...v, availability: availableIds.has(v.id) }));
+    const res = resR.ok ? await resR.json() : [];
+    document.getElementById('stat-total').textContent = all.length;
+    document.getElementById('stat-avail').textContent = avail.length;
+    document.getElementById('stat-res').textContent = res.length;
+    renderVehicleCards(homeVehicles.slice(0, 6), 'home-vehicles-list', true);
+  } catch(e) {
+    document.getElementById('home-vehicles-list').innerHTML = '<div class="empty-state"><div class="icon">!</div><p>Nije moguce ucitati vozila. Proverite da li server radi.</p></div>';
+  }
+}
+
+// ===================== VEHICLES =====================
+
+async function loadVehicles() {
+  try {
+    const [vr, ar, tr, br] = await Promise.all([
+      fetch(`${API}/Vehicle/AllVehicles`),
+      fetch(`${API}/Vehicle/AvailableVehicles`),
+      fetch(`${API}/Vehicle/AllVehicleTypes`),
+      fetch(`${API}/Vehicle/AllVehicleBrands`)
+    ]);
+    const vehicles = vr.ok ? await vr.json() : [];
+    const availableVehicles = ar.ok ? await ar.json() : [];
+    const availableIds = new Set(availableVehicles.map(v => v.id));
+    allVehicles = vehicles.map(v => ({ ...v, availability: availableIds.has(v.id) }));
+    const types = tr.ok ? await tr.json() : [];
+    const brands = br.ok ? await br.json() : [];
+
+    const typeSelect = document.getElementById('filter-type');
+    const brandSelect = document.getElementById('filter-brand');
+    typeSelect.innerHTML = '<option value="">Svi tipovi</option>' + types.map(t => `<option>${t}</option>`).join('');
+    brandSelect.innerHTML = '<option value="">Sve marke</option>' + brands.map(b => `<option>${b}</option>`).join('');
+
+    renderVehicleCards(allVehicles, 'vehicles-list', true);
+  } catch(e) {
+    document.getElementById('vehicles-list').innerHTML = '<div class="empty-state"><div class="icon">⚠️</div><p>Nije moguće učitati vozila.</p></div>';
+  }
+}
+
+function filterVehicles() {
+  const type = document.getElementById('filter-type').value;
+  const brand = document.getElementById('filter-brand').value;
+  const min = parseFloat(document.getElementById('filter-min').value) || 0;
+  const max = parseFloat(document.getElementById('filter-max').value) || Infinity;
+  const onlyAvail = document.getElementById('filter-available').checked;
+
+  let filtered = allVehicles.filter(v => {
+    if (type && v.vehicleType !== type) return false;
+    if (brand && v.brand !== brand) return false;
+    if (v.dailyPrice < min || v.dailyPrice > max) return false;
+    if (onlyAvail && !v.availability) return false;
+    return true;
+  });
+  renderVehicleCards(filtered, 'vehicles-list', true);
+}
+
+function resetFilters() {
+  document.getElementById('filter-type').value = '';
+  document.getElementById('filter-brand').value = '';
+  document.getElementById('filter-min').value = '';
+  document.getElementById('filter-max').value = '';
+  document.getElementById('filter-available').checked = false;
+  renderVehicleCards(allVehicles, 'vehicles-list', true);
+}
+
+async function renderVehicleCards(vehicles, containerId, showReserveBtn) {
+  const c = document.getElementById(containerId);
+  if (!vehicles.length) {
+    c.innerHTML = '<div class="empty-state"><div class="icon">🚗</div><p>Nema vozila koja odgovaraju filteru.</p></div>';
+    return;
+  }
+  // Dohvati prosečne ocene za sva vozila
+  const ratings = {};
+  await Promise.all(vehicles.map(async v => {
+    try {
+      const r = await fetch(`${API}/Review/GetReviewsForVehicle?vehicleId=${v.id}`);
+      if (r.ok) {
+        const revs = await r.json();
+        if (revs.length) {
+          const avg = revs.reduce((s, rv) => s + rv.rating, 0) / revs.length;
+          ratings[v.id] = { avg: avg.toFixed(1), count: revs.length };
+        }
+      }
+    } catch(e) {}
+  }));
+
+  c.innerHTML = vehicles.map(v => {
+    const rat = ratings[v.id];
+    const starsHtml = rat
+      ? `<div class="meta-item">⭐ <strong>${rat.avg}</strong> <span style="color:var(--muted)">(${rat.count} recenzij${rat.count === 1 ? 'a' : rat.count < 5 ? 'e' : 'a'})</span></div>`
+      : `<div class="meta-item" style="color:var(--muted)">Bez recenzija</div>`;
+    return `
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">${v.brand}</div>
+        <span class="badge ${v.availability ? 'badge-available' : 'badge-unavailable'}">
+          ${v.availability ? 'Slobodno' : 'Zauzeto'}
+        </span>
+      </div>
+      <div class="card-meta">
+        <div class="meta-item">🚙 <strong>${v.vehicleType}</strong></div>
+        ${starsHtml}
+      </div>
+      <div class="card-price">${v.dailyPrice.toFixed(2)} € <span>/ dan</span></div>
+      <div class="card-actions">
+        ${showReserveBtn && currentUser?.role?.toLowerCase() !== 'admin' ? `<button class="btn btn-primary btn-sm" onclick="openReserveModal('${v.id}','${v.brand} ${v.vehicleType}',${v.dailyPrice})">Rezervišite</button>` : ''}
+      </div>
+    </div>
+  `}).join('');
+
+  c.querySelectorAll('.card-meta').forEach(meta => {
+    const reviewRow = meta.children[1];
+    if (!reviewRow) return;
+    reviewRow.classList.add('clickable');
+    reviewRow.onclick = () => showPage('reviews');
+  });
+}
+
+// ===================== RESERVATIONS =====================
+
+function openReserveModal(vehicleId, vehicleName, dailyPrice) {
+  selectedVehicleForReservation = { id: vehicleId, name: vehicleName, dailyPrice };
+  document.getElementById('modal-reserve-vehicle-name').textContent = vehicleName;
+  document.getElementById('res-pickup').value = '';
+  document.getElementById('res-return').value = '';
+  document.getElementById('res-price-preview').style.display = 'none';
+
+  const today = new Date().toISOString().split('T')[0];
+  document.getElementById('res-pickup').min = today;
+  document.getElementById('res-return').min = today;
+
+  // Live price preview
+  ['res-pickup','res-return'].forEach(id => {
+    document.getElementById(id).oninput = calcReservationPrice;
+  });
+
+  openModal('modal-reserve');
+}
+
+function calcReservationPrice() {
+  const p = document.getElementById('res-pickup').value;
+  const r = document.getElementById('res-return').value;
+  if (!p || !r) { document.getElementById('res-price-preview').style.display = 'none'; return; }
+  const days = Math.ceil((new Date(r) - new Date(p)) / 86400000);
+  if (days <= 0) { document.getElementById('res-price-preview').style.display = 'none'; return; }
+  const total = days * selectedVehicleForReservation.dailyPrice;
+  document.getElementById('res-total-price').innerHTML = `${total.toFixed(2)} € <span>(${days} dan${days > 1 ? 'a' : ''})</span>`;
+  document.getElementById('res-price-preview').style.display = 'block';
+}
+
+async function makeReservation() {
+  const pickup = document.getElementById('res-pickup').value;
+  const ret = document.getElementById('res-return').value;
+  if (!pickup || !ret) { showToast('Odaberite datume', 'error'); return; }
+  if (new Date(ret) <= new Date(pickup)) { showToast('Datum vraćanja mora biti posle datuma preuzimanja', 'error'); return; }
+  try {
+    const url = `${API}/Vehicle/VehicleReservations?userId=${currentUser.id}&vehicleId=${selectedVehicleForReservation.id}&pickupDate=${pickup}T00:00:00&returnDate=${ret}T00:00:00`;
+    const r = await fetch(url, { method: 'POST' });
+    const msg = await r.text();
+    if (!r.ok) { showToast(msg || 'Rezervacija nije moguća', 'error'); return; }
+    closeModal('modal-reserve');
+    showToast('Rezervacija je uspešno kreirana! ✓', 'success');
+    await Promise.all([loadHome(), loadVehicles(), loadMyReservations()]);
+  } catch(e) { showToast('Greška pri kreiranju rezervacije', 'error'); }
+}
+
+async function loadMyReservations() {
+  const c = document.getElementById('my-reservations-content');
+  c.innerHTML = '<div class="loading"><div class="spinner"></div> Učitavanje...</div>';
+  try {
+    const r = await fetch(`${API}/Reservation/GetReservationsForUser?userId=${currentUser.id}`);
+    const res = r.ok ? await r.json() : [];
+    if (!res.length) {
+      c.innerHTML = '<div class="empty-state"><div class="icon">📅</div><p>Nemate nijednu rezervaciju.</p></div>';
+      return;
+    }
+    // Dohvati vozila za svaku rezervaciju
+    const vehicleMap = {};
+    await Promise.all(res.map(async r => {
+      try {
+        const vr = await fetch(`${API}/Vehicle/GetVehicleByReservationId?reservationId=${r.id}`);
+        if (vr.ok) { const v = await vr.json(); vehicleMap[r.id] = v; }
+      } catch(e) {}
+    }));
+
+    c.innerHTML = `<div class="table-wrap"><table>
+      <thead><tr>
+        <th>Vozilo</th><th>Datum preuzimanja</th><th>Datum vraćanja</th><th>Trajanje</th><th>Akcije</th>
+      </tr></thead>
+      <tbody>
+        ${res.map(r => {
+          const p = new Date(r.pickupDate);
+          const ret = new Date(r.returnDate);
+          const days = Math.ceil((ret - p) / 86400000);
+          const v = vehicleMap[r.id];
+          const vehicleName = v ? `${v.brand} ${v.vehicleType}` : '—';
+          const vehicleId = v ? v.id : null;
+          return `<tr>
+            <td><strong>${vehicleName}</strong></td>
+            <td>${p.toLocaleDateString('sr-RS')}</td>
+            <td>${ret.toLocaleDateString('sr-RS')}</td>
+            <td>${days} dan${days !== 1 ? 'a' : ''}</td>
+            <td><div class="card-actions">
+              <button class="btn btn-outline btn-sm" onclick="openEditReservation('${r.id}','${r.pickupDate}','${r.returnDate}')">Izmeni</button>
+              ${vehicleId ? `<button class="btn btn-outline btn-sm" onclick="openReviewModal('${vehicleId}','${vehicleName}')">⭐ Oceni</button>` : ''}
+              <button class="btn btn-danger btn-sm" onclick="deleteReservation('${r.id}')">Obriši</button>
+            </div></td>
+          </tr>`;
+        }).join('')}
+      </tbody>
+    </table></div>`;
+    enhanceMyReservationsTable(c, res, vehicleMap);
+  } catch(e) { c.innerHTML = '<div class="empty-state"><div class="icon">⚠️</div><p>Greška pri učitavanju rezervacija.</p></div>'; }
+}
+
+function enhanceMyReservationsTable(c, res, vehicleMap) {
+  const table = c.querySelector('table');
+  const headerRow = table?.querySelector('thead tr');
+  if (!table || !headerRow || headerRow.children.length !== 5) return;
+
+  const priceHeader = document.createElement('th');
+  priceHeader.textContent = 'Cena';
+  headerRow.insertBefore(priceHeader, headerRow.lastElementChild);
+
+  Array.from(table.querySelectorAll('tbody tr')).forEach((row, index) => {
+    const reservation = res[index];
+    const vehicle = vehicleMap[reservation.id];
+    const pickup = new Date(reservation.pickupDate);
+    const ret = new Date(reservation.returnDate);
+    const days = Math.ceil((ret - pickup) / 86400000);
+    const priceCell = document.createElement('td');
+    priceCell.textContent = vehicle ? `${(days * vehicle.dailyPrice).toFixed(2)} EUR` : '-';
+    row.insertBefore(priceCell, row.lastElementChild);
+  });
+
+  if (currentUser?.role?.toLowerCase() === 'admin') {
+    table.querySelectorAll('tbody .card-actions').forEach(actions => {
+      const reviewButton = Array.from(actions.querySelectorAll('button')).find(btn => btn.textContent.includes('Oceni'));
+      if (reviewButton) reviewButton.remove();
+    });
+  }
+}
+
+function openEditReservation(id, pickup, ret) {
+  document.getElementById('edit-res-id').value = id;
+  document.getElementById('edit-res-pickup').value = pickup.split('T')[0];
+  document.getElementById('edit-res-return').value = ret.split('T')[0];
+  openModal('modal-edit-res');
+}
+
+async function updateReservation() {
+  const id = document.getElementById('edit-res-id').value;
+  const pickup = document.getElementById('edit-res-pickup').value;
+  const ret = document.getElementById('edit-res-return').value;
+  if (!pickup || !ret) { showToast('Unesite oba datuma', 'error'); return; }
+  try {
+    const url = `${API}/Reservation/UpdateReservation?reservationId=${id}&newPickupDate=${pickup}T00:00:00&newReturnDate=${ret}T00:00:00`;
+    const r = await fetch(url, { method: 'PUT' });
+    if (!r.ok) { showToast('Izmena nije uspela', 'error'); return; }
+    closeModal('modal-edit-res');
+    showToast('Rezervacija je izmenjena', 'success');
+    loadMyReservations();
+  } catch(e) { showToast('Greška', 'error'); }
+}
+
+async function deleteReservation(id) {
+  if (!confirm('Da li ste sigurni da želite da obrišete ovu rezervaciju?')) return;
+  try {
+    const r = await fetch(`${API}/Reservation/RemoveReservation?reservationId=${id}`, { method: 'DELETE' });
+    if (!r.ok) { showToast('Brisanje nije uspelo', 'error'); return; }
+    showToast('Rezervacija je obrisana', 'success');
+    loadMyReservations();
+  } catch(e) { showToast('Greška', 'error'); }
+}
+
+// ===================== REVIEWS =====================
+
+function setRating(n) {
+  selectedRating = n;
+  document.querySelectorAll('#star-picker span').forEach((s, i) => {
+    s.textContent = i < n ? '★' : '☆';
+    s.style.color = i < n ? 'var(--accent)' : 'var(--muted)';
+  });
+}
+
+function openReviewModal(vehicleId, vehicleName) {
+  selectedVehicleForReview = { id: vehicleId, name: vehicleName };
+  document.getElementById('modal-review-vehicle-name').textContent = vehicleName;
+  document.getElementById('review-comment').value = '';
+  setRating(0);
+  openModal('modal-review');
+}
+
+async function submitReview() {
+  if (!selectedRating) { showToast('Odaberite ocenu', 'error'); return; }
+  const comment = document.getElementById('review-comment').value.trim();
+  if (!comment) { showToast('Unesite komentar', 'error'); return; }
+  try {
+    const addR = await fetch(`${API}/Review/AddReview`, {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ id: crypto.randomUUID(), rating: selectedRating, comment })
+    });
+    if (!addR.ok) { showToast('Greška pri kreiranju recenzije', 'error'); return; }
+    const reviewId = await addR.json();
+    const giveR = await fetch(`${API}/Review/GiveReview?userId=${currentUser.id}&reviewId=${reviewId}&vehicleId=${selectedVehicleForReview.id}`, { method: 'POST' });
+    if (!giveR.ok) { showToast('Greška pri povezivanju recenzije', 'error'); return; }
+    closeModal('modal-review');
+    showToast('Recenzija je uspešno dodata! ✓', 'success');
+    if (document.getElementById('page-reviews').classList.contains('active')) loadAllReviews();
+  } catch(e) { showToast('Greška', 'error'); }
+}
+
+async function submitReview() {
+  if (!selectedRating) { showToast('Odaberite ocenu', 'error'); return; }
+  if (!currentUser?.id) { showToast('Morate biti prijavljeni da biste ostavili recenziju', 'error'); return; }
+  if (!selectedVehicleForReview?.id) { showToast('Vozilo nije izabrano', 'error'); return; }
+
+  const comment = document.getElementById('review-comment').value.trim();
+  if (!comment) { showToast('Unesite komentar', 'error'); return; }
+
+  try {
+    const addR = await fetch(`${API}/Review/AddReview`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: crypto.randomUUID(), rating: selectedRating, comment })
+    });
+
+    if (!addR.ok) {
+      const msg = await addR.text();
+      showToast(msg || 'Greska pri kreiranju recenzije', 'error');
+      return;
+    }
+
+    const addReviewData = await addR.json();
+    const reviewId = addReviewData.reviewId;
+    if (!reviewId) { showToast('Server nije vratio ID recenzije', 'error'); return; }
+
+    const giveR = await fetch(`${API}/Review/GiveReview?userId=${currentUser.id}&reviewId=${reviewId}&vehicleId=${selectedVehicleForReview.id}`, {
+      method: 'POST'
+    });
+
+    if (!giveR.ok) {
+      const msg = await giveR.text();
+      showToast(msg || 'Greska pri povezivanju recenzije', 'error');
+      return;
+    }
+
+    closeModal('modal-review');
+    showToast('Recenzija je uspesno dodata!', 'success');
+    if (document.getElementById('page-reviews').classList.contains('active')) loadAllReviews();
+  } catch (e) {
+    console.error('Submit review failed:', e);
+    showToast('Greska pri slanju recenzije', 'error');
+  }
+}
+
+async function loadAllReviews() {
+  const c = document.getElementById('reviews-content');
+  c.innerHTML = '<div class="loading"><div class="spinner"></div> Učitavanje...</div>';
+  try {
+    const r = await fetch(`${API}/Review/AllReviewsWithVehicle`);
+    const reviews = r.ok ? await r.json() : [];
+    if (!reviews.length) {
+      c.innerHTML = '<div class="empty-state"><div class="icon">⭐</div><p>Nema recenzija.</p></div>';
+      return;
+    }
+    c.innerHTML = `<div class="cards-grid">${reviews.map(rv => `
+      <div class="card">
+        <div class="card-header">
+          <div class="stars">${'★'.repeat(rv.rating)}${'☆'.repeat(5 - rv.rating)}</div>
+          <span style="font-size:13px;color:var(--muted)">${rv.rating}/5</span>
+        </div>
+        <div style="font-size:13px;color:var(--accent);font-weight:600;margin-bottom:8px">🚗 ${rv.vehicleName || '—'}</div>
+        <p style="font-size:14px;color:var(--text);margin-bottom:12px">${rv.comment || '—'}</p>
+        ${currentUser.role?.toLowerCase() === 'admin' ? `<div class="card-actions" style="margin-top:12px">
+          <button class="btn btn-danger btn-sm" onclick="deleteReview('${rv.id}')">Obriši</button>
+        </div>` : ''}
+      </div>
+    `).join('')}</div>`;
+  } catch(e) { c.innerHTML = '<div class="empty-state"><div class="icon">⚠️</div><p>Greška.</p></div>'; }
+}
+
+async function deleteReview(id) {
+  if (!confirm('Obrisati ovu recenziju?')) return;
+  const r = await fetch(`${API}/Review/RemoveReview?reviewId=${id}`, { method: 'DELETE' });
+  if (r.ok) { showToast('Recenzija obrisana', 'success'); loadAllReviews(); }
+  else showToast('Greška', 'error');
+}
+
+// ===================== ADMIN USERS =====================
+
+async function loadAdminUsers() {
+  const c = document.getElementById('admin-users-content');
+  c.innerHTML = '<div class="loading"><div class="spinner"></div> Učitavanje...</div>';
+  try {
+    const r = await fetch(`${API}/User/AllUsers`);
+    const users = r.ok ? await r.json() : [];
+    if (!users.length) { c.innerHTML = '<div class="empty-state"><div class="icon">👥</div><p>Nema korisnika.</p></div>'; return; }
+    c.innerHTML = `<div class="table-wrap"><table>
+      <thead><tr><th>Korisničko ime</th><th>Email</th><th>Uloga</th><th>Akcije</th></tr></thead>
+      <tbody>${users.map(u => `<tr>
+        <td><strong>${u.username}</strong></td>
+        <td>${u.email}</td>
+        <td><span class="badge ${u.role?.toLowerCase() === 'admin' ? 'badge-admin' : 'badge-user'}">${u.role}</span></td>
+        <td>${u.id !== currentUser.id ? `<button class="btn btn-danger btn-sm" onclick="deleteUser('${u.id}')">Obriši</button>` : '<span style="color:var(--muted);font-size:13px">Vi ste</span>'}</td>
+      </tr>`).join('')}</tbody>
+    </table></div>`;
+  } catch(e) { c.innerHTML = '<div class="empty-state"><div class="icon">⚠️</div><p>Greška.</p></div>'; }
+}
+
+async function deleteUser(id) {
+  if (!confirm('Obrisati ovog korisnika?')) return;
+  const r = await fetch(`${API}/User/RemoveUser?userId=${id}`, { method: 'DELETE' });
+  if (r.ok) { showToast('Korisnik obrisan', 'success'); loadAdminUsers(); }
+  else showToast('Greška', 'error');
+}
+
+// ===================== ADMIN RESERVATIONS =====================
+
+async function loadAdminReservations() {
+  const c = document.getElementById('admin-reservations-content');
+  c.innerHTML = '<div class="loading"><div class="spinner"></div> Učitavanje...</div>';
+  try {
+    const r = await fetch(`${API}/Reservation/AllReservations`);
+    const res = r.ok ? await r.json() : [];
+    if (!res.length) { c.innerHTML = '<div class="empty-state"><div class="icon">📋</div><p>Nema rezervacija.</p></div>'; return; }
+    c.innerHTML = `<div class="table-wrap"><table>
+      <thead><tr><th>Datum preuzimanja</th><th>Datum vraćanja</th><th>Trajanje</th><th>Akcije</th></tr></thead>
+      <tbody>${res.map(r => {
+        const p = new Date(r.pickupDate), ret = new Date(r.returnDate);
+        const days = Math.ceil((ret - p) / 86400000);
+        return `<tr>
+          <td>${p.toLocaleDateString('sr-RS')}</td>
+          <td>${ret.toLocaleDateString('sr-RS')}</td>
+          <td>${days} dan${days !== 1 ? 'a' : ''}</td>
+          <td><button class="btn btn-danger btn-sm" onclick="adminDeleteRes('${r.id}')">Obriši</button></td>
+        </tr>`;
+      }).join('')}</tbody>
+    </table></div>`;
+  } catch(e) { c.innerHTML = '<div class="empty-state"><div class="icon">⚠️</div><p>Greška.</p></div>'; }
+}
+
+async function adminDeleteRes(id) {
+  if (!confirm('Obrisati ovu rezervaciju?')) return;
+  const r = await fetch(`${API}/Reservation/RemoveReservation?reservationId=${id}`, { method: 'DELETE' });
+  if (r.ok) { showToast('Rezervacija obrisana', 'success'); loadAdminReservations(); }
+  else showToast('Greška', 'error');
+}
+
+// ===================== ADMIN VEHICLES =====================
+
+async function loadAdminVehicles() {
+  const c = document.getElementById('admin-vehicles-content');
+  c.innerHTML = '<div class="loading"><div class="spinner"></div> Učitavanje...</div>';
+  try {
+    const r = await fetch(`${API}/Vehicle/AllVehicles`);
+    const vehicles = r.ok ? await r.json() : [];
+    if (!vehicles.length) { c.innerHTML = '<div class="empty-state"><div class="icon">🚗</div><p>Nema vozila.</p></div>'; return; }
+    c.innerHTML = `<div class="table-wrap"><table>
+      <thead><tr><th>Marka</th><th>Tip</th><th>Cena/dan</th><th>Dostupnost</th><th>Akcije</th></tr></thead>
+      <tbody>${vehicles.map(v => `<tr>
+        <td><strong>${v.brand}</strong></td>
+        <td>${v.vehicleType}</td>
+        <td>${v.dailyPrice.toFixed(2)} €</td>
+        <td><span class="badge ${v.availability ? 'badge-available' : 'badge-unavailable'}">${v.availability ? 'Dostupno' : 'Zauzeto'}</span></td>
+        <td><div class="card-actions">
+          <button class="btn btn-outline btn-sm" onclick="openEditVehicleModal('${v.id}','${v.vehicleType}','${v.brand}',${v.dailyPrice},${v.availability})">Izmeni</button>
+          <button class="btn btn-danger btn-sm" onclick="deleteVehicle('${v.id}')">Obriši</button>
+        </div></td>
+      </tr>`).join('')}</tbody>
+    </table></div>`;
+  } catch(e) { c.innerHTML = '<div class="empty-state"><div class="icon">⚠️</div><p>Greška.</p></div>'; }
+}
+
+function openAddVehicleModal() {
+  editingVehicle = false;
+  currentVehicleAvailability = true;
+  document.getElementById('modal-vehicle-title').textContent = 'Dodaj vozilo';
+  document.getElementById('modal-vehicle-subtitle').textContent = 'Unesite podatke o novom vozilu';
+  document.getElementById('modal-vehicle-btn').textContent = 'Dodaj vozilo';
+  document.getElementById('edit-vehicle-id').value = '';
+  document.getElementById('v-type').value = '';
+  document.getElementById('v-brand').value = '';
+  document.getElementById('v-price').value = '';
+  const availabilityField = document.getElementById('v-availability');
+  if (availabilityField) {
+    availabilityField.value = 'true';
+    availabilityField.closest('.form-group')?.style.setProperty('display', 'none');
+  }
+  openModal('modal-vehicle');
+}
+
+function openEditVehicleModal(id, type, brand, price, avail) {
+  editingVehicle = true;
+  currentVehicleAvailability = avail;
+  document.getElementById('modal-vehicle-title').textContent = 'Izmeni vozilo';
+  document.getElementById('modal-vehicle-subtitle').textContent = `${brand} – ${type}`;
+  document.getElementById('modal-vehicle-btn').textContent = 'Sačuvaj izmene';
+  document.getElementById('edit-vehicle-id').value = id;
+  document.getElementById('v-type').value = type;
+  document.getElementById('v-brand').value = brand;
+  document.getElementById('v-price').value = price;
+  const availabilityField = document.getElementById('v-availability');
+  if (availabilityField) {
+    availabilityField.value = String(avail);
+    availabilityField.closest('.form-group')?.style.setProperty('display', 'none');
+  }
+  openModal('modal-vehicle');
+}
+
+async function saveVehicle() {
+  const type = document.getElementById('v-type').value.trim();
+  const brand = document.getElementById('v-brand').value.trim();
+  const price = parseFloat(document.getElementById('v-price').value);
+  const avail = editingVehicle ? currentVehicleAvailability : true;
+  if (!type || !brand || isNaN(price)) { showToast('Popunite sva polja', 'error'); return; }
+
+  if (editingVehicle) {
+    const id = document.getElementById('edit-vehicle-id').value;
+    const url = `${API}/Vehicle/UpdateVehicle?vehicleId=${id}&newVehicleType=${encodeURIComponent(type)}&newBrand=${encodeURIComponent(brand)}&newDailyPrice=${price}&newAvailability=${avail}`;
+    const r = await fetch(url, { method: 'PUT' });
+    if (!r.ok) { showToast('Izmena nije uspela', 'error'); return; }
+    showToast('Vozilo izmenjeno', 'success');
+  } else {
+    const r = await fetch(`${API}/Vehicle/AddVehicle`, {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ id: crypto.randomUUID(), vehicleType: type, brand, dailyPrice: price, availability: avail })
+    });
+    if (!r.ok) { showToast('Dodavanje nije uspelo', 'error'); return; }
+    showToast('Vozilo dodato', 'success');
+  }
+  closeModal('modal-vehicle');
+  loadAdminVehicles();
+  loadVehicles();
+}
+
+async function deleteVehicle(id) {
+  if (!confirm('Obrisati ovo vozilo? Ovo će obrisati i sve rezervacije vezane za njega.')) return;
+  const r = await fetch(`${API}/Vehicle?vehicleId=${id}`, { method: 'DELETE' });
+  if (r.ok) { showToast('Vozilo obrisano', 'success'); loadAdminVehicles(); loadVehicles(); }
+  else showToast('Greška', 'error');
+}
+
+// ===================== MODAL HELPERS =====================
+
+function openModal(id) {
+  document.getElementById(id).classList.add('open');
+}
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+}
+
+// Close on overlay click
+document.querySelectorAll('.modal-overlay').forEach(overlay => {
+  overlay.addEventListener('click', e => {
+    if (e.target === overlay) overlay.classList.remove('open');
+  });
+});
+
+// ===================== TOAST =====================
+
+let toastTimeout;
+function showToast(msg, type = 'success') {
+  const toast = document.getElementById('toast');
+  document.getElementById('toast-msg').textContent = msg;
+  toast.className = `show ${type}`;
+  toast.querySelector('.toast-icon').textContent = type === 'success' ? '✓' : '✕';
+  clearTimeout(toastTimeout);
+  toastTimeout = setTimeout(() => toast.className = '', 3500);
+}
+</script>
+</body>
+</html>

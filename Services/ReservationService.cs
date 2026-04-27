@@ -1,8 +1,4 @@
 using RentaCar.Models;
-using Microsoft.AspNetCore.Http.Extensions;
-using Microsoft.AspNetCore.Http.HttpResults;
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.OpenApi.Validations;
 using Neo4j.Driver;
 
 namespace RentaCar.Services
@@ -22,9 +18,9 @@ namespace RentaCar.Services
             var parameters = new
             {
                 Id = Guid.NewGuid().ToString(),
-                pickupDate = reservation.PickupDate,
-                returnDate = reservation.ReturnDate
-            };    
+                pickupDate = reservation.PickupDate.ToString("yyyy-MM-ddTHH:mm:ss"),
+                returnDate = reservation.ReturnDate.ToString("yyyy-MM-ddTHH:mm:ss")
+            };
 
             var query = @"
                         CREATE (r:Reservation {
@@ -33,27 +29,9 @@ namespace RentaCar.Services
                             returnDate: $returnDate
                         })";
 
-            var result= await session.RunAsync(query, parameters);
+            var result = await session.RunAsync(query, parameters);
             return result;
-                
         }
-
-        // public async Task<string> MakeReservation(string userId, string reservationId)
-        // {
-        //     var session = _driver.AsyncSession();
-        //     var parameters = new
-        //         {
-        //             uId = userId,
-        //             rId=reservationId
-        //         };   
-                    
-        //     var query = @"MATCH (u:User) WHERE u.Id = $uId
-        //                 MATCH (r:Reservation) WHERE r.Id = $rId
-        //                 CREATE (u)-[:MAKES]->(r)";
-                    
-        //     var result=await session.RunAsync(query, parameters);
-        //     return parameters.uId;        
-        // }
 
         public async Task<List<Reservation>> AllReservations()
         {
@@ -81,35 +59,42 @@ namespace RentaCar.Services
 
         public async Task<IResultCursor> RemoveReservation(string reservationId)
         {
-            var session = _driver.AsyncSession();      
-            var checkReservationQuery = "MATCH (r:Reservation) WHERE r.Id = $rId RETURN COUNT(r) as count";
-            var checkReservationParameters = new { rId = reservationId };
-            var result = await session.RunAsync(checkReservationQuery, checkReservationParameters);
-            var count = await result.SingleAsync(r => r["count"].As<int>());
+            var session = _driver.AsyncSession();
+            var parameters = new { reservationId };
 
-            if (count == 0)
+            return await session.WriteTransactionAsync(async tx =>
             {
-                return null;
-            }
-            
-            var updateAvailabilityQuery = @"
-                MATCH (v:Vehicle)-[rel:RESERVED]->(r:Reservation)
-                WHERE r.Id = $aId
-                SET v.availability = true
-                DELETE rel
-            ";
+                var checkReservationQuery = @"
+                    MATCH (r:Reservation)
+                    WHERE r.Id = $reservationId
+                    RETURN COUNT(r) as count";
 
-            var parameters = new { aId = reservationId };
-            await session.RunAsync(updateAvailabilityQuery, parameters);
+                var checkResult = await tx.RunAsync(checkReservationQuery, parameters);
+                var count = await checkResult.SingleAsync(r => r["count"].As<int>());
 
-            var deleteQuery = @"MATCH (a:Reservation) where a.Id=$aId
-                        OPTIONAL MATCH (a)-[r]-()
-                        DELETE r,a";
+                if (count == 0)
+                {
+                    return null;
+                }
 
-            var deleteResult=await session.RunAsync(deleteQuery, parameters);
+                var deleteQuery = @"
+                    MATCH (reservation:Reservation {Id: $reservationId})
+                    OPTIONAL MATCH (vehicle:Vehicle)-[reserved:RESERVED]->(reservation)
+                    OPTIONAL MATCH (user:User)-[makes:MAKES]->(reservation)
+                    WITH reservation, vehicle, reserved, collect(makes) as makesRelations
+                    DELETE reserved
+                    FOREACH (rel IN makesRelations | DELETE rel)
+                    WITH vehicle, reservation
+                    DELETE reservation
+                    WITH vehicle
+                    WHERE vehicle IS NOT NULL
+                    OPTIONAL MATCH (vehicle)-[:RESERVED]->(remaining:Reservation)
+                    WITH vehicle, COUNT(remaining) as remainingReservations
+                    SET vehicle.availability = remainingReservations = 0
+                    RETURN vehicle";
 
-            return deleteResult;
-                
+                return await tx.RunAsync(deleteQuery, parameters);
+            });
         }
 
         public async Task<IResultCursor> UpdateReservation(string reservationId, DateTime newPickupDate, DateTime newReturnDate)
@@ -127,11 +112,11 @@ namespace RentaCar.Services
                 return null;
             }
 
-            var Updateparameters = new 
-            { 
+            var Updateparameters = new
+            {
                 aId = reservationId,
-                pickupDate = newPickupDate,
-                returnDate = newReturnDate
+                pickupDate = newPickupDate.ToString("yyyy-MM-ddTHH:mm:ss"),
+                returnDate = newReturnDate.ToString("yyyy-MM-ddTHH:mm:ss")
             };
 
             var Updatequery = @"MATCH (n:Reservation) WHERE n.Id=$aId

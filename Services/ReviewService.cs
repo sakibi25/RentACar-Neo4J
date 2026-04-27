@@ -36,7 +36,7 @@ namespace RentaCar.Services
             return parameters.Id;
         }
         
-        public async Task<IResultCursor> GiveReview(string userId, string reviewId, string vehicleId)
+        public async Task<bool> GiveReview(string userId, string reviewId, string vehicleId)
         {
             var session = _driver.AsyncSession();
             var parameters = new
@@ -48,11 +48,17 @@ namespace RentaCar.Services
            var query = @"
                     MATCH (u:User), (r:Review), (v:Vehicle)
                     WHERE u.Id = $uId AND r.Id = $rId AND v.Id = $vId
-                    CREATE (u)-[:GIVES]->(r)<-[:HAS]-(v)";
+                    MERGE (u)-[:GIVES]->(r)
+                    MERGE (v)-[:HAS]->(r)
+                    RETURN COUNT(r) > 0 AS linked";
 
-            var result=await session.RunAsync(query, parameters);
+            var result = await session.RunAsync(query, parameters);
+            if (await result.FetchAsync())
+            {
+                return result.Current["linked"].As<bool>();
+            }
 
-            return result;       
+            return false;
         }
 
 
@@ -162,7 +168,52 @@ namespace RentaCar.Services
             return result;
                 
         }
-
+public async Task<List<Review>> GetReviewsForVehicle(string vehicleId)
+{
+    var session = _driver.AsyncSession();
+    var result = await session.ReadTransactionAsync(async tx =>
+    {
+var query = @"MATCH (v:Vehicle {Id: $vehicleId})-[:HAS]->(r:Review) 
+              RETURN r";
+        var cursor = await tx.RunAsync(query, new { vehicleId });
+        var reviews = new List<Review>();
+        await cursor.ForEachAsync(record =>
+        {
+            var node = record["r"].As<INode>();
+            reviews.Add(new Review
+            {
+                Id = node["Id"].As<string>(),
+                Rating = node["rating"].As<int>(),
+                Comment = node["comment"].As<string>()
+            });
+        });
+        return reviews;
+    });
+    return result;
+}
+public async Task<List<object>> AllReviewsWithVehicle()
+{
+    var session = _driver.AsyncSession();
+    var result = await session.ReadTransactionAsync(async tx =>
+    {
+        var query = @"MATCH (v:Vehicle)-[:HAS]->(r:Review) 
+                      RETURN r, v.brand as brand, v.vehicleType as vehicleType";
+        var cursor = await tx.RunAsync(query);
+        var reviews = new List<object>();
+        await cursor.ForEachAsync(record =>
+        {
+            var node = record["r"].As<INode>();
+            reviews.Add(new {
+                id = node["Id"].As<string>(),
+                rating = node["rating"].As<int>(),
+                comment = node["comment"].As<string>(),
+                vehicleName = $"{record["brand"].As<string>()} {record["vehicleType"].As<string>()}"
+            });
+        });
+        return reviews;
+    });
+    return result;
+}
         private Review MapNodeToReview(INode node)
         {
             var review = new Review

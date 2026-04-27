@@ -62,21 +62,24 @@ namespace RentaCar.Services
             
         } 
 
-        public async Task<IResultCursor> AddUser(User user)
+       public async Task<IResultCursor> AddUser(User user)
         {
             var session = _driver.AsyncSession();
-            var parameters = new
-            {
+    
+             user.Role = user.Email == "admin@gmail.com" ? "Admin" : "User"; // ← ovo mora PRVO
+    
+             var parameters = new
+                {
                 Id = Guid.NewGuid().ToString(),
                 username = user.Username,
                 email = user.Email,
-                password = user.Password, 
-                role = user.Role,
-            };
-            
+                password = user.Password,
+                role = user.Role, 
+                };
+    
             var query = @"CREATE (n:User { Id: $Id, username: $username, email: $email, password: $password, role: $role})";
-            var result= await session.RunAsync(query, parameters);
-            return result; 
+            var result = await session.RunAsync(query, parameters);
+            return result;
         }
 
         public async Task<IResultCursor> LoginUser(string username, string password)
